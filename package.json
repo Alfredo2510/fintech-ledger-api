@@ -1,0 +1,48 @@
+{
+  "name": "fintech-ledger-api",
+  "version": "1.0.0",
+  "description": "Double-entry ledger exposed over REST (OpenAPI 3.1) and gRPC, built with Node.js + TypeScript.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "proto:gen": "proto-loader-gen-types ledger/v1/ledger.proto --longs=String --enums=String --defaults --oneofs --grpcLib=@grpc/grpc-js --targetFileExtension=.ts --importFileExtension=.js --outDir=src/grpc/generated --includeDirs proto",
+    "openapi:export": "tsx scripts/export-openapi.ts",
+    "grpc:client": "tsx scripts/grpc-client.ts"
+  },
+  "keywords": [
+    "fintech",
+    "ledger",
+    "double-entry",
+    "rest",
+    "grpc",
+    "openapi",
+    "fastify",
+    "typescript"
+  ],
+  "dependencies": {
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@fastify/type-provider-typebox": "^6.3.1",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "@grpc/reflection": "^1.0.4",
+    "fastify": "^5.12.9",
+    "typebox": "^1.4.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
