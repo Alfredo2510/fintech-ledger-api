@@ -1,0 +1,133 @@
+syntax = "proto3";
+
+package ledger.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// LedgerService exposes the same double-entry ledger as the REST API.
+// Money is always a string of integer minor units ("1050" = 10.50 MXN),
+// never a float, so no precision is lost between languages.
+service LedgerService {
+  rpc CreateAccount(CreateAccountRequest) returns (Account);
+  rpc GetAccount(GetAccountRequest) returns (Account);
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+
+  // Idempotent: retrying with the same idempotency_key returns the original
+  // transaction with replayed = true instead of moving money twice.
+  rpc PostTransaction(PostTransactionRequest) returns (PostTransactionResponse);
+  rpc GetTransaction(GetTransactionRequest) returns (Transaction);
+  rpc ReverseTransaction(ReverseTransactionRequest) returns (PostTransactionResponse);
+
+  // Server streaming: pushes every new entry for an account in real time.
+  rpc WatchAccountEntries(WatchAccountEntriesRequest) returns (stream Entry);
+}
+
+enum AccountType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0;
+  ACCOUNT_TYPE_ASSET = 1;
+  ACCOUNT_TYPE_LIABILITY = 2;
+  ACCOUNT_TYPE_EQUITY = 3;
+  ACCOUNT_TYPE_REVENUE = 4;
+  ACCOUNT_TYPE_EXPENSE = 5;
+}
+
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_DEBIT = 1;
+  DIRECTION_CREDIT = 2;
+}
+
+message Account {
+  string id = 1;
+  string name = 2;
+  AccountType type = 3;
+  string currency = 4;
+  // Signed balance in minor units, in the account's normal direction.
+  string balance = 5;
+  bool allow_negative_balance = 6;
+  map<string, string> metadata = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+message Posting {
+  string account_id = 1;
+  Direction direction = 2;
+  string amount = 3;
+  string currency = 4;
+}
+
+message Transaction {
+  string id = 1;
+  string description = 2;
+  repeated Posting postings = 3;
+  map<string, string> metadata = 4;
+  // Set when this transaction reverses another one.
+  string reverses = 5;
+  // Set when this transaction has been reversed.
+  string reversed_by = 6;
+  google.protobuf.Timestamp create_time = 7;
+}
+
+message Entry {
+  string id = 1;
+  string transaction_id = 2;
+  string account_id = 3;
+  Direction direction = 4;
+  string amount = 5;
+  string currency = 6;
+  string balance_after = 7;
+  google.protobuf.Timestamp create_time = 8;
+}
+
+message CreateAccountRequest {
+  string idempotency_key = 1;
+  string name = 2;
+  AccountType type = 3;
+  string currency = 4;
+  bool allow_negative_balance = 5;
+  map<string, string> metadata = 6;
+}
+
+message GetAccountRequest {
+  string id = 1;
+}
+
+message ListAccountsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  AccountType type = 3;
+  string currency = 4;
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+  string next_page_token = 2;
+}
+
+message PostTransactionRequest {
+  string idempotency_key = 1;
+  string description = 2;
+  repeated Posting postings = 3;
+  map<string, string> metadata = 4;
+}
+
+message PostTransactionResponse {
+  Transaction transaction = 1;
+  bool replayed = 2;
+}
+
+message GetTransactionRequest {
+  string id = 1;
+}
+
+message ReverseTransactionRequest {
+  string idempotency_key = 1;
+  string id = 2;
+  string description = 3;
+}
+
+message WatchAccountEntriesRequest {
+  string account_id = 1;
+}

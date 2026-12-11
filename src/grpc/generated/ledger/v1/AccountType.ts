@@ -1,0 +1,26 @@
+// Original file: proto/ledger/v1/ledger.proto
+
+export const AccountType = {
+  ACCOUNT_TYPE_UNSPECIFIED: 'ACCOUNT_TYPE_UNSPECIFIED',
+  ACCOUNT_TYPE_ASSET: 'ACCOUNT_TYPE_ASSET',
+  ACCOUNT_TYPE_LIABILITY: 'ACCOUNT_TYPE_LIABILITY',
+  ACCOUNT_TYPE_EQUITY: 'ACCOUNT_TYPE_EQUITY',
+  ACCOUNT_TYPE_REVENUE: 'ACCOUNT_TYPE_REVENUE',
+  ACCOUNT_TYPE_EXPENSE: 'ACCOUNT_TYPE_EXPENSE',
+} as const;
+
+export type AccountType =
+  | 'ACCOUNT_TYPE_UNSPECIFIED'
+  | 0
+  | 'ACCOUNT_TYPE_ASSET'
+  | 1
+  | 'ACCOUNT_TYPE_LIABILITY'
+  | 2
+  | 'ACCOUNT_TYPE_EQUITY'
+  | 3
+  | 'ACCOUNT_TYPE_REVENUE'
+  | 4
+  | 'ACCOUNT_TYPE_EXPENSE'
+  | 5
+
+export type AccountType__Output = typeof AccountType[keyof typeof AccountType]
