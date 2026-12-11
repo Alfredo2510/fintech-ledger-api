@@ -1,0 +1,81 @@
+### Fintech Ledger API — try it with the VS Code "REST Client" or JetBrains HTTP client.
+@base = http://localhost:3000/v1
+
+### 1. Create the bank cash account (asset)
+# @name cash
+POST {{base}}/accounts
+Content-Type: application/json
+Idempotency-Key: demo-create-cash
+
+{ "name": "Bank cash (BBVA)", "type": "asset", "currency": "MXN" }
+
+### 2. Create a customer wallet (liability: the platform owes this money to Ana)
+# @name wallet
+POST {{base}}/accounts
+Content-Type: application/json
+
+{ "name": "Wallet - Ana López", "type": "liability", "currency": "MXN", "metadata": { "customer_id": "cus_001" } }
+
+### 3. Create the fee revenue account
+# @name fees
+POST {{base}}/accounts
+Content-Type: application/json
+
+{ "name": "Fee revenue", "type": "revenue", "currency": "MXN" }
+
+### 4. Ana deposits 1,500.00 MXN via SPEI
+# @name deposit
+POST {{base}}/transactions
+Content-Type: application/json
+Idempotency-Key: demo-deposit-001
+
+{
+  "description": "Deposit via SPEI",
+  "postings": [
+    { "account_id": "{{cash.response.body.id}}", "direction": "debit", "amount": "150000", "currency": "MXN" },
+    { "account_id": "{{wallet.response.body.id}}", "direction": "credit", "amount": "150000", "currency": "MXN" }
+  ]
+}
+
+### 5. Send the exact same request again: same transaction, header Idempotent-Replayed: true
+POST {{base}}/transactions
+Content-Type: application/json
+Idempotency-Key: demo-deposit-001
+
+{
+  "description": "Deposit via SPEI",
+  "postings": [
+    { "account_id": "{{cash.response.body.id}}", "direction": "debit", "amount": "150000", "currency": "MXN" },
+    { "account_id": "{{wallet.response.body.id}}", "direction": "credit", "amount": "150000", "currency": "MXN" }
+  ]
+}
+
+### 6. Charge a 15.00 MXN fee
+POST {{base}}/transactions
+Content-Type: application/json
+Idempotency-Key: demo-fee-001
+
+{
+  "description": "Transfer fee",
+  "postings": [
+    { "account_id": "{{wallet.response.body.id}}", "direction": "debit", "amount": "1500", "currency": "MXN" },
+    { "account_id": "{{fees.response.body.id}}", "direction": "credit", "amount": "1500", "currency": "MXN" }
+  ]
+}
+
+### 7. Ana's statement
+GET {{base}}/accounts/{{wallet.response.body.id}}/entries?limit=10
+
+### 8. Rename the wallet (needs the latest ETag; check the GET response first)
+PATCH {{base}}/accounts/{{wallet.response.body.id}}
+Content-Type: application/merge-patch+json
+If-Match: "v3"
+
+{ "name": "Wallet - Ana López Ruiz" }
+
+### 9. Reverse the deposit (fails with INSUFFICIENT_FUNDS: part of it was spent on the fee)
+POST {{base}}/transactions/{{deposit.response.body.id}}/reversals
+Idempotency-Key: demo-reverse-001
+
+### 10. Trial balance: debits always equal credits
+GET {{base}}/reports/trial-balance
